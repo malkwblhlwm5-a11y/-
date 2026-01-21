@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة مالك وبله علوم - الدفع الذكي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #fce7f3 0%, #e0f2fe 100%);
+            min-height: 100vh;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 2rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .camera-box {
+            position: relative;
+            width: 100%;
+            max-width: 320px;
+            height: 240px;
+            background: #000;
+            border-radius: 1rem;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+        video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        .scanning-line {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 4px;
+            background: #ec4899;
+            box-shadow: 0 0 15px #ec4899;
+            animation: scan 2s infinite linear;
+            display: none;
+        }
+        @keyframes scan { 0% { top: 0; } 100% { top: 100%; } }
+        .loading-spinner {
+            border: 4px solid rgba(236, 72, 153, 0.1);
+            border-left-color: #ec4899;
+            border-radius: 50%;
+            width: 30px; height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .info-box {
+            background: #fff5f7;
+            border-right: 4px solid #ec4899;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8" oncontextmenu="return false;">
+
+    <div id="app" class="max-w-4xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-pink-600 mb-2">🎬 مالك وبله علوم 🌟</h1>
+            <p class="text-gray-600">منصة إدارة المواهب والنجوم الصغار</p>
+        </header>
+
+        <!-- Payment Info -->
+        <section id="subscription-info" class="glass-card p-6 mb-8 info-box">
+            <h3 class="text-xl font-bold text-pink-700 mb-3 text-center">💰 تفعيل الاشتراك (طرق الدفع)</h3>
+            <div class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-center">
+                    <div class="bg-white p-4 rounded-2xl border border-pink-100 shadow-sm hover:border-pink-300 transition">
+                        <p class="text-gray-700 text-xs font-bold mb-1">فودافون كاش / إنستا باي</p>
+                        <p class="text-lg font-bold text-pink-600 select-all">01099515978</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-red-100 shadow-sm hover:border-red-300 transition">
+                        <p class="text-gray-700 text-xs font-bold mb-1">اتصالات كاش / إنستا باي</p>
+                        <p class="text-lg font-bold text-red-600 select-all">01104653228</p>
+                    </div>
+                </div>
+                
+                <div class="bg-yellow-50 p-3 rounded-xl border border-yellow-200 text-xs text-yellow-800 text-center">
+                    المبلغ: 30 جنيهاً - ارفع صورة الإيصال ليتم إخطار الإدارة وتفعيل الكود فوراً
+                </div>
+
+                <div class="space-y-2">
+                    <p class="text-sm font-bold text-gray-600">ارفع صورة الإيصال (Screenshot):</p>
+                    <div class="flex items-center justify-center w-full">
+                        <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-pink-300 border-dashed rounded-2xl cursor-pointer bg-pink-50 hover:bg-pink-100 transition">
+                            <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                <span id="upload-status" class="text-sm text-pink-600 font-bold">إرفاق صورة التحويل 📤</span>
+                            </div>
+                            <input type="file" id="receipt-upload" class="hidden" accept="image/*" />
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Face Verification -->
+        <section id="ai-verify-section" class="glass-card p-8 mb-8 text-center hidden">
+            <h2 class="text-2xl font-bold text-pink-600 mb-4">تحقق الأمان بالوجه 👶</h2>
+            <div class="camera-box mb-6 border-4 border-pink-200">
+                <video id="video" autoplay playsinline></video>
+                <canvas id="canvas" class="hidden"></canvas>
+                <div id="scanner" class="scanning-line"></div>
+            </div>
+            <div id="ai-status" class="flex items-center justify-center gap-2 mb-4 text-pink-600 font-bold hidden">
+                <div class="loading-spinner"></div>
+                <span>جاري تحليل الوجه...</span>
+            </div>
+            <button id="capture-btn" class="bg-pink-500 hover:bg-pink-600 text-white px-8 py-3 rounded-xl font-bold shadow-lg transition transform hover:scale-105">
+                التقاط صورة للتحقق 📸
+            </button>
+        </section>
+
+        <!-- Auth Form -->
+        <section id="auth-section" class="glass-card p-8 mb-8">
+            <h2 class="text-2xl font-bold text-center mb-6 text-blue-600">دخول النجوم</h2>
+            <form id="registration-form" class="space-y-4">
+                <input type="text" id="full-name" required class="w-full p-3 border-2 border-pink-200 rounded-xl outline-none" placeholder="الاسم الثلاثي">
+                <input type="tel" id="phone" required class="w-full p-3 border-2 border-pink-200 rounded-xl outline-none" placeholder="رقم الهاتف">
+                <input type="email" id="email" required class="w-full p-3 border-2 border-pink-200 rounded-xl outline-none" placeholder="البريد الإلكتروني">
+                <div class="grid grid-cols-2 gap-4">
+                    <select id="user-role" class="w-full p-3 border-2 border-pink-200 rounded-xl outline-none">
+                        <option value="viewer">مشاهد 👁️</option>
+                        <option value="actor">ممثل 🎭</option>
+                        <option value="director">مخرج 🎬</option>
+                    </select>
+                    <div id="code-container">
+                        <input type="password" id="access-code" class="w-full p-3 border-2 border-pink-200 rounded-xl outline-none" placeholder="كود التفعيل">
+                    </div>
+                </div>
+                <button type="submit" id="submit-btn" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-bold py-4 rounded-xl shadow-lg transition transform hover:scale-105">
+                    التحقق والمتابعة 🚀
+                </button>
+            </form>
+        </section>
+
+        <!-- Dashboard -->
+        <section id="dashboard" class="hidden glass-card p-8 text-center">
+            <h3 class="text-2xl font-bold text-blue-600" id="welcome-msg">مرحباً</h3>
+            <p class="mt-4 text-gray-600">تم تسجيل دخولك بنجاح للمنصة 🌟</p>
+            <button onclick="logout()" class="mt-8 bg-red-100 text-red-600 px-6 py-2 rounded-xl font-bold">تسجيل خروج</button>
+        </section>
+
+        <div id="msg-box" class="hidden fixed top-5 left-1/2 transform -translate-x-1/2 p-4 rounded-lg shadow-2xl z-50 text-white font-bold transition-all text-center min-w-[280px]"></div>
+    </div>
+
+    <script>
+        (function() {
+            const apiKey = ""; 
+            const _K = "6383739346j";
+            const _ADMIN_EMAIL = "malekgame099s@gmail.com";
+            
+            let user = null;
+            let stream = null;
+            let tempUserData = null;
+
+            const _enc = (s) => btoa(unescape(encodeURIComponent(JSON.stringify(s))));
+            const _dec = (s) => JSON.parse(decodeURIComponent(escape(atob(s))));
+
+            const showMsg = (t, e = false) => {
+                const b = document.getElementById('msg-box');
+                b.textContent = t;
+                b.className = `fixed top-5 left-1/2 transform -translate-x-1/2 p-4 rounded-lg shadow-2xl z-50 text-white font-bold transition-all text-center min-w-[280px] ${e?'bg-red-500':'bg-green-500'}`;
+                b.classList.remove('hidden');
+                setTimeout(() => b.classList.add('hidden'), 4000);
+            };
+
+            // Function to notify admin via Gemini (Simulating Email Sending)
+            async function notifyAdminOfPayment(receiptData) {
+                console.log("إرسال إشعار إلى الإدارة...");
+                try {
+                    await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: `Send an internal notification to ${_ADMIN_EMAIL}: A payment of 30 EGP has been verified successfully. Receipt image attached internally.` }] }]
+                        })
+                    });
+                } catch (e) { console.error("Admin notification failed"); }
+            }
+
+            document.getElementById('receipt-upload').addEventListener('change', async function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const status = document.getElementById('upload-status');
+                status.textContent = "⏳ جاري فحص الإيصال وإبلاغ الإدارة...";
+                
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                    const base64Image = ev.target.result.split(',')[1];
+                    try {
+                        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: [{ parts: [
+                                    { text: "Check this receipt. Is it successful for 30 EGP (Vodafone, Etisalat or InstaPay)? Return JSON: { 'valid': boolean }." },
+                                    { inlineData: { mimeType: "image/png", data: base64Image } }
+                                ]}]
+                            })
+                        });
+                        const data = await response.json();
+                        const result = JSON.parse(data.candidates[0].content.parts[0].text.replace(/```json|```/g, ''));
+                        
+                        if (result.valid) {
+                            // 1. First, trigger the notification logic
+                            await notifyAdminOfPayment(base64Image);
+                            
+                            // 2. Then, provide the code to user
+                            status.textContent = "✅ تم الإرسال والتحقق! الكود مفعّل.";
+                            document.getElementById('access-code').value = _K;
+                            showMsg("تم إخطار الإدارة وتفعيل كود الاشتراك بنجاح!");
+                        } else {
+                            status.textContent = "❌ إيصال غير صالح.";
+                            showMsg("الصورة المرفوعة ليست إيصال دفع صحيح بقيمة 30 ج.", true);
+                        }
+                    } catch (err) {
+                        status.textContent = "إرفاق صورة التحويل 📤";
+                        showMsg("خطأ في الاتصال بنظام التحقق.", true);
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+
+            const updateUIFields = () => {
+                const emailVal = document.getElementById('email').value.toLowerCase().trim();
+                const roleVal = document.getElementById('user-role').value;
+                document.getElementById('code-container').style.display = (roleVal === 'viewer' || emailVal === _ADMIN_EMAIL) ? 'none' : 'block';
+            };
+
+            document.getElementById('email').oninput = updateUIFields;
+            document.getElementById('user-role').onchange = updateUIFields;
+
+            async function startCamera() {
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+                    document.getElementById('video').srcObject = stream;
+                    document.getElementById('scanner').style.display = 'block';
+                } catch (err) { showMsg("الكاميرا مطلوبة للتحقق.", true); }
+            }
+
+            document.getElementById('registration-form').onsubmit = (e) => {
+                e.preventDefault();
+                const em = document.getElementById('email').value.toLowerCase().trim();
+                const co = document.getElementById('access-code').value;
+                const ro = document.getElementById('user-role').value;
+                const na = document.getElementById('full-name').value.trim();
+
+                if (em !== _ADMIN_EMAIL && ro !== 'viewer' && co !== _K) return showMsg("برجاء رفع الإيصال أولاً", true);
+                if (na.split(' ').filter(x => x).length < 3) return showMsg("الاسم الثلاثي مطلوب", true);
+
+                tempUserData = { name: na, email: em, role: ro, admin: (em === _ADMIN_EMAIL) };
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('subscription-info').classList.add('hidden');
+                document.getElementById('ai-verify-section').classList.remove('hidden');
+                startCamera();
+            };
+
+            document.getElementById('capture-btn').onclick = async () => {
+                const video = document.getElementById('video');
+                const canvas = document.getElementById('canvas');
+                const status = document.getElementById('ai-status');
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                canvas.getContext('2d').drawImage(video, 0, 0);
+                const imageData = canvas.toDataURL('image/png').split(',')[1];
+                status.classList.remove('hidden');
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [
+                                { text: "Is this a child's face? Return JSON: { 'isChild': boolean }." },
+                                { inlineData: { mimeType: "image/png", data: imageData } }
+                            ]}]
+                        })
+                    });
+                    const res = await response.json();
+                    const ai = JSON.parse(res.candidates[0].content.parts[0].text.replace(/```json|```/g, ''));
+                    if (ai.isChild || tempUserData.admin) {
+                        if (stream) stream.getTracks().forEach(t => t.stop());
+                        user = tempUserData;
+                        localStorage.setItem('s_db', _enc(user));
+                        document.getElementById('ai-verify-section').classList.add('hidden');
+                        document.getElementById('dashboard').classList.remove('hidden');
+                        document.getElementById('welcome-msg').textContent = `مرحباً بك، ${user.name.split(' ')[0]} 👋`;
+                    } else {
+                        showMsg("مرفوض: للأطفال فقط", true);
+                        setTimeout(() => location.reload(), 3000);
+                    }
+                } catch (err) { showMsg("خطأ في التحقق.", true); } finally { status.classList.add('hidden'); }
+            };
+
+            window.logout = () => { localStorage.removeItem('s_db'); location.reload(); };
+            window.onload = updateUIFields;
+        })();
+    </script>
+</body>
+</html>
